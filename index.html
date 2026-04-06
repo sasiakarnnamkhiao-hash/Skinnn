@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eoy Skin Grid - Ultra Tight (Example Style)</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --miku-green: #39C5BB;
+            /* สีพื้นหลังคอนโทรลแบบ Glass */
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a1a, #2c3e50);
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* ส่วนควบคุม - Glassmorphism Style */
+        .controls {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            padding: 15px 25px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        input[type="number"], input[type="file"] {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--miku-green);
+            color: white;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        button {
+            background: var(--miku-green);
+            border: none;
+            color: #000;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            font-size: 14px;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px var(--miku-green);
+        }
+
+        /* พื้นที่แสดงผลสกิน - แก้ไขให้เรียงชิด */
+        #capture-area {
+            background: #000; /* พื้นหลังตอน Export เป็นสีดำเพื่อให้เห็นขอบสกินชัดแบบรูป 2 */
+            padding: 10px; /* ลด Padding พื้นที่รอบๆ */
+            border-radius: 8px;
+            display: grid;
+            gap: 1px; /* ลดระยะห่างระหว่างรูปให้เหลือน้อยที่สุด เพื่อให้เรียงติดกัน */
+            width: fit-content;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* กล่องสกิน - แก้ไขให้ไม่มีกรอบดำแยกตัว */
+        .skin-card {
+            /* ถอดขนาดตายตัวออกเพื่อให้ขนาดเป็นไปตามความกว้างคอลัมน์ */
+            width: auto; 
+            height: auto;
+            aspect-ratio: 1/1.2; /* ตั้งสัดส่วนกล่องให้คล้ายการ์ด (ปรับได้ตามทรงสกิน) */
+            background: transparent; /* ลบพื้นหลังกล่องออก */
+            border: none; /* ลบกรอบกล่องออก */
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            padding: 0; /* ลบ padding */
+        }
+
+        .skin-card img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: cover; /* เลือก cover เพื่อให้รูปเต็มกรอบแบบเรียงชิด หรือ contain ถ้าอยากให้เห็นครบตัว */
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: rgba(255,0,0,0.7);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 10px;
+            cursor: pointer;
+            display: none; /* ซ่อนตอนจะ Export */
+            z-index: 10;
+        }
+
+        .skin-card:hover .delete-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* สำหรับหน้าจอตอน Export ให้ CSS นี้ทำงาน */
+        @media print {
+            .delete-btn { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>จำนวนคอลัมน์: </label>
+            <input type="number" id="columnInput" value="10" min="1" max="30" step="1" onchange="updateGrid()">
+        </div>
+        <div class="control-group">
+            <label>ความกว้างสกิน (px): </label>
+            <input type="number" id="widthInput" value="80" min="40" max="300" step="5" onchange="updateSkinSize()">
+        </div>
+        <input type="file" id="imageInput" multiple accept="image/*">
+        <button onclick="downloadImage()">เซฟเป็นรูปภาพ</button>
+        <button onclick="clearAll()" style="background: #ff4d4d; color: white;">ล้างทั้งหมด</button>
+    </div>
+
+    <div id="capture-area" style="grid-template-columns: repeat(10, 1fr);">
+        </div>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const captureArea = document.getElementById('capture-area');
+        const columnInput = document.getElementById('columnInput');
+        const widthInput = document.getElementById('widthInput');
+
+        // ฟังก์ชันเปลี่ยนจำนวนคอลัมน์
+        function updateGrid() {
+            captureArea.style.gridTemplateColumns = `repeat(${columnInput.value}, 1fr)`;
+        }
+
+        // ฟังก์ชันเปลี่ยนขนาดสกิน
+        function updateSkinSize() {
+            const skinCards = document.querySelectorAll('.skin-card');
+            skinCards.forEach(card => {
+                card.style.width = `${widthInput.value}px`;
+            });
+        }
+
+        // ฟังก์ชันอ่านไฟล์รูป
+        imageInput.addEventListener('change', function() {
+            const files = Array.from(this.files);
+            if (files.length === 0) return;
+            
+            // ใช้ Promise.all เพื่อรอให้อ่านไฟล์ครบก่อนปรับขนาด (ถ้าจำเป็น)
+            const promises = files.map(file => {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const div = document.createElement('div');
+                        div.className = 'skin-card';
+                        // กำหนดขนาดสกินตามค่า input ปัจจุบัน
+                        div.style.width = `${widthInput.value}px`; 
+                        div.innerHTML = `
+                            <img src="${e.target.result}">
+                            <button class="delete-btn" onclick="this.parentElement.remove()">X</button>
+                        `;
+                        captureArea.appendChild(div);
+                        resolve();
+                    }
+                    reader.readAsDataURL(file);
+                });
+            });
+            
+            Promise.all(promises).then(() => {
+                // อัปโหลดเสร็จแล้ว
+            });
+        });
+
+        // ฟังก์ชันเซฟเป็นรูปภาพ
+        function downloadImage() {
+            // ซ่อนปุ่มลบก่อนเซฟ
+            const deleteButtons = document.querySelectorAll('.delete-btn');
+            deleteButtons.forEach(btn => btn.style.display = 'none');
+
+            // ใช้ html2canvas Capture พื้นที่
+            html2canvas(document.querySelector("#capture-area"), {
+                backgroundColor: "#000000", // ตั้งพื้นหลังรูปที่เซฟเป็นสีดำแบบรูปตัวอย่าง 2
+                scale: 2, // เพิ่มความชัด (อาจทำให้โหลดนานขึ้นถ้าสกินเยอะมาก)
+                logging: false,
+                useCORS: true // เผื่อใช้รูปจากลิงก์นอก
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `eoy-skins-grid-${new Date().getTime()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                
+                // เอากลับมาแสดงเหมือนเดิม
+                deleteButtons.forEach(btn => btn.style.display = '');
+            });
+        }
+
+        function clearAll() {
+            if(confirm("ลบรูปทั้งหมดใช่ไหมเอย?")) {
+                captureArea.innerHTML = '';
+            }
+        }
+
+        // เรียก update ครั้งแรกเพื่อตั้งค่าเริ่มต้น
+        updateGrid();
+    </script>
+</body>
+</html>
